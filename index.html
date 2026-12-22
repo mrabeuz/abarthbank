@@ -1,0 +1,68 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6b3a"><title>Abarth Bank</title>
+<meta name="claude:search" content="Prototipo di una banca per bambini con soldi finti: conto, salvadanaio con interessi, obiettivi e investimenti simulati. Un genitore approva le operazioni. Stile sportivo verde e bianco.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f8f5;--card:#fff;--ink:#132a1f;--mute:#53675c;--line:#d3e0d8;--y:#0b6b3a;--r:#0b6b3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a14;--card:#18261e;--ink:#eef6f1;--mute:#a1b5a9;--line:#2e4337;--r:#4fd08a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a14;--card:#18261e;--ink:#eef6f1;--mute:#a1b5a9;--line:#2e4337;--r:#4fd08a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px Barlow,sans-serif}
+main{max-width:440px;margin:auto;padding:12px}
+header{background:var(--y);color:#fff;padding:16px;border-bottom:8px solid #8fd6ae}
+h1,.big{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;margin:0}
+h1{font-size:30px}.big{font-size:56px;line-height:1.1}
+nav{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+button,input,select{font:600 15px Barlow,sans-serif;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer}.on{background:var(--ink);color:var(--bg)}
+input,select{width:100%;margin:4px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+small{color:var(--mute);display:block}.neg{color:var(--r)}progress{width:100%;accent-color:var(--r)}
+#msg{min-height:22px;color:var(--r);font-weight:600}
+.p{width:100%;text-align:left;font-size:22px;margin:6px 0;padding:18px;border-left:8px solid var(--r)}label{display:block;margin-top:8px}h2 small{font-size:14px}
+</style></head><body><main id="app"></main>
+<script>
+let C={},D=null,H=[],who=null,pin="",tab="Conto",view="setup",msg="",busy=false;
+try{C=JSON.parse(localStorage.abCfg)||{}}catch(e){}
+const $=i=>document.getElementById(i),eur=c=>(c/100).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+const B=(t,f,c="")=>`<button class="${c}" onclick="${f}">${t}</button>`;
+const row=(a,b)=>`<div class="row"><div>${a}</div><div>${b}</div></div>`;
+const field=(l,id,v="",a="")=>`<label>${l}<input id="${id}" value="${v}" ${a}></label>`;
+const num='type="number" min="0" step="0.01" inputmode="decimal"';
+const val=id=>Math.round(parseFloat($(id).value)*100)||0;
+const free=k=>k.s-k.goals.reduce((t,g)=>t+g.m,0);
+const inv=(k,P)=>P.reduce((t,p)=>t+(k.q[p.k]||0)*p.p*100,0);
+async function api(o,done=""){if(busy)return;busy=true;msg="Un momento…";$("msg").textContent=msg;
+try{const r=await(await fetch(C.url,{method:"POST",body:JSON.stringify({code:C.code,who,pin,...o})})).json();
+if(r.error)throw Error(r.error);msg=done;busy=false;return r}catch(e){busy=false;msg=e.message=="Failed to fetch"?"Connessione assente, riprova.":e.message;render()}}
+async function home(){who=null;pin="";view="home";render();const r=await api({action:"home"});if(r){H=r.kids;render()}else if(!H.length){view="setup";render()}}
+function connect(){C={url:$("url").value.trim(),code:$("code").value.trim()};try{localStorage.abCfg=JSON.stringify(C)}catch(e){}home()}
+function enter(i){who=i;tab="Conto";pin="";if(i<0||H[i].lock){view="pin";msg="";render()}else open_()}
+async function open_(){if($("pin"))pin=$("pin").value;const r=await api({action:"view"});if(r){D=r;view=who<0?"par":"kid";render()}}
+async function act(o){const r=await api(o,o.action=="ask"?"Richiesta inviata ai genitori.":"Fatto.");if(r){D=r;if(o.action=="settings")pin=o.parPin;render()}}
+const ask=(type,id="")=>act({action:"ask",type,id,v:val("a")});
+function savePrefs(){act({action:"settings",parPin:$("pp").value,rate:$("rate").value,kids:D.S.kids.map((k,i)=>({pin:$("pin"+i).value.trim(),pay:$("pay"+i).value,inv:$("inv"+i).checked}))})}
+function render(){let h="<header><h1>Abarth Bank</h1>";const money=field("Importo in euro","a","",num);
+if(view=="kid"){const k=D.k;h+=`<div>Ciao ${k.n}, puoi usare</div><div class="big">${eur(k.c+free(k))}</div><div>Conto ${eur(k.c)}, salvadanaio ${eur(free(k))}</div>`}
+h+="</header>"+(view=="home"||view=="setup"?"":`<nav>${B("Esci","home()")}${B("Aggiorna","open_()")}</nav>`)+`<div id="msg" role="status">${msg}</div>`;
+if(view=="setup")h+=field("Indirizzo dello script","url",C.url||"")+field("Codice famiglia","code",C.code||"",'type="password"')+B("Collega","connect()");
+if(view=="home")h+="<h2>Chi sei?</h2>"+H.map((x,i)=>B(x.n+(x.lock?" 🔒":""),`enter(${i})`,"p")).join("")+B("Genitori 🔒","enter(-1)","p")+B("Collegamento","view='setup';render()");
+if(view=="pin")h+=field("Inserisci il PIN","pin","",'type="password" inputmode="numeric"')+B("Entra","open_()");
+if(view=="kid"){const k=D.k;if(!k.inv&&tab=="Investimenti")tab="Conto";
+h+=`<nav>${["Conto","Salvadanaio","Obiettivi",...(k.inv?["Investimenti"]:[])].map(t=>B(t,`tab='${t}';msg='';render()`,t==tab?"on":"")).join("")}</nav>`;
+if(D.pending.length)h+=`<small>In attesa dei genitori: ${D.pending.map(r=>r.t+" "+eur(r.v)).join(", ")}</small>`;
+if(tab=="Conto")h+=`<h2>Conto</h2>${money}${B("Chiedi versamento","ask('Versamento')")} ${B("Chiedi prelievo","ask('Prelievo')")}<h3>Movimenti</h3>`+k.h.map(([t,v])=>row(t,eur(v))).join("");
+if(tab=="Salvadanaio")h+=`<h2>Salvadanaio</h2><p>Guadagna il ${D.rate.toLocaleString("it-IT")}% ogni settimana.</p><small>Negli obiettivi: ${eur(k.s-free(k))}</small>${money}${B("Metti da parte","act({action:'move',d:1,v:val('a')})")} ${B("Riporta sul conto","act({action:'move',d:-1,v:val('a')})")}`;
+if(tab=="Obiettivi"){h+=money+k.goals.map(g=>`<h3>${g.n}</h3><progress max="${g.t}" value="${g.m}"></progress><p>${eur(g.m)} su ${eur(g.t)}</p>`+(D.pending.some(r=>r.type=="Obiettivo"&&r.id==g.id)?"<p>In attesa dei genitori.</p>":(g.m<g.t?B("Aggiungi",`act({action:'goal',id:${g.id},d:1,v:val('a')})`):B("Chiedi di comprarlo",`act({action:'buy',id:${g.id}})`))+" "+B("Togli",`act({action:'goal',id:${g.id},d:-1,v:val('a')})`)+" "+B("Elimina",`act({action:'drop',id:${g.id}})`))).join("");
+if(k.goals.length<3)h+="<h3>Nuovo obiettivo</h3>"+field("Cosa desideri?","gn","",'maxlength="40"')+field("Quanto costa (€)","gt","",num)+B("Crea obiettivo","act({action:'addGoal',n:$('gn').value,v:val('gt')})")}
+if(tab=="Investimenti")h+=`<h2>Investimenti: ${eur(inv(k,D.P))}</h2>${money}`+D.P.map(p=>row(`${p.n}<small>Prezzo ${p.p?eur(p.p*100):"non disponibile"}. Tuoi: ${eur((k.q[p.k]||0)*p.p*100)}</small>`,B("Compra",`ask('Compra','${p.k}')`)+" "+B("Vendi",`ask('Vendi','${p.k}')`))).join("")}
+if(view=="par"){const S=D.S;h+="<h2>Da approvare</h2>"+(S.req.map(r=>row(`${S.kids[r.who].n}: ${r.t}<small>${eur(r.v)}</small>`,B("Approva",`act({action:'decide',n:${r.n},ok:true})`)+" "+B("Rifiuta",`act({action:'decide',n:${r.n},ok:false})`))).join("")||"<p>Nessuna richiesta.</p>")
++"<h2>Patrimonio totale</h2>"+S.kids.map(k=>row(k.n,eur(k.c+k.s+inv(k,D.P)))).join("")
++"<h2>Prezzi degli investimenti</h2>"+D.P.map(p=>`<h3>${p.n}</h3><small>${p.p?eur(p.p*100):"Non disponibile"}, ${p.manual?"manuale":"automatico"}, mercato oggi ${p.d}%</small>`+field("Prezzo manuale (€)","m_"+p.k,p.manual?p.p:"",num)+B("Usa questo prezzo",`act({action:'price',id:'${p.k}',v:$('m_${p.k}').value})`)+" "+B("Torna automatico",`act({action:'price',id:'${p.k}',v:0})`)).join("")
++"<h2>Impostazioni</h2>"+field("Interesse settimanale (%)","rate",S.rate,num)+field("PIN genitori","pp",S.parPin,'inputmode="numeric" maxlength="4"')
++S.kids.map((k,i)=>`<h3>${k.n}</h3>`+field("Paghetta settimanale (€)","pay"+i,k.pay,num)+field("PIN (vuoto = senza)","pin"+i,k.pin,'inputmode="numeric" maxlength="4"')+`<label><input type="checkbox" id="inv${i}" style="width:auto" ${k.inv?"checked":""}> Investimenti attivi</label>`).join("")+B("Salva impostazioni","savePrefs()");
+}
+$("app").innerHTML=h}
+if(C.url)home();else render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
