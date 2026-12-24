@@ -34,7 +34,7 @@ const free=k=>k.s-k.goals.reduce((t,g)=>t+g.m,0);
 const inv=(k,P)=>P.reduce((t,p)=>t+(k.q[p.k]||0)*p.p*100,0);
 async function api(o,done=""){if(busy)return;busy=true;msg="Un momento…";$("msg").textContent=msg;
 try{const r=await(await fetch(C.url,{method:"POST",body:JSON.stringify({code:C.code,who,pin,...o})})).json();
-if(r.error)throw Error(r.error);msg=done;busy=false;return r}catch(e){busy=false;msg=e.message=="Failed to fetch"?"Connessione assente, riprova.":e.message;render()}}
+if(r.error)throw Error(r.error);msg=done;busy=false;return r}catch(e){busy=false;scrollTo(0,0);msg=e.message=="Failed to fetch"?"Connessione assente, riprova.":e.message;render()}}
 async function home(){who=null;pin="";view="home";render();const r=await api({action:"home"});if(r){H=r.kids;render()}else if(!H.length){view="setup";render()}}
 function connect(){C={url:$("url").value.trim(),code:$("code").value.trim()};try{localStorage.abCfg=JSON.stringify(C)}catch(e){}home()}
 function enter(i){who=i;tab="Conto";pin="";if(i<0||H[i].lock){view="pin";msg="";render()}else open_()}
@@ -51,7 +51,7 @@ if(view=="pin")h+=field("Inserisci il PIN","pin","",'type="password" inputmode="
 if(view=="kid"){const k=D.k;if(!k.inv&&tab=="Investimenti")tab="Conto";
 h+=`<nav>${["Conto","Salvadanaio","Obiettivi",...(k.inv?["Investimenti"]:[])].map(t=>B(t,`tab='${t}';msg='';render()`,t==tab?"on":"")).join("")}</nav>`;
 if(D.pending.length)h+=`<small>In attesa dei genitori: ${D.pending.map(r=>r.t+" "+eur(r.v)).join(", ")}</small>`;
-if(tab=="Conto")h+=`<h2>Conto</h2>${money}${B("Chiedi versamento","ask('Versamento')")} ${B("Chiedi prelievo","ask('Prelievo')")}<h3>Movimenti</h3>`+k.h.map(([t,v])=>row(t,eur(v))).join("");
+if(tab=="Conto")h+=`<h2>Conto</h2>${money}${B("Chiedi versamento","ask('Versamento')")} ${B("Chiedi prelievo","ask('Prelievo')")}<h3>Movimenti</h3>`+k.h.map(([t,v,d])=>row(t+(d?`<small>${new Date(d).toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"})}</small>`:""),eur(v))).join("");
 if(tab=="Salvadanaio")h+=`<h2>Salvadanaio</h2><p>Guadagna il ${D.rate.toLocaleString("it-IT")}% ogni settimana.</p><small>Negli obiettivi: ${eur(k.s-free(k))}</small>${money}${B("Metti da parte","act({action:'move',d:1,v:val('a')})")} ${B("Riporta sul conto","act({action:'move',d:-1,v:val('a')})")}`;
 if(tab=="Obiettivi"){h+=money+k.goals.map(g=>`<h3>${g.n}</h3><progress max="${g.t}" value="${g.m}"></progress><p>${eur(g.m)} su ${eur(g.t)}</p>`+(D.pending.some(r=>r.type=="Obiettivo"&&r.id==g.id)?"<p>In attesa dei genitori.</p>":(g.m<g.t?B("Aggiungi",`act({action:'goal',id:${g.id},d:1,v:val('a')})`):B("Chiedi di comprarlo",`act({action:'buy',id:${g.id}})`))+" "+B("Togli",`act({action:'goal',id:${g.id},d:-1,v:val('a')})`)+" "+B("Elimina",`act({action:'drop',id:${g.id}})`))).join("");
 if(k.goals.length<3)h+="<h3>Nuovo obiettivo</h3>"+field("Cosa desideri?","gn","",'maxlength="40"')+field("Quanto costa (€)","gt","",num)+B("Crea obiettivo","act({action:'addGoal',n:$('gn').value,v:val('gt')})")}
